@@ -1,0 +1,29 @@
+environment: qa
+
+urls:
+  qa: https://testautomationpractice.blogspot.com/
+  dev: https://dev.example.com
+  stage: https://stage.example.com
+  prod: https://example.com
+
+browsers:
+  chrome:
+    headless: false
+    incognito: false
+    ssl: false
+
+  firefox:
+    headless: false
+    incognito: false
+    ssl: false
+
+timeouts:
+  implicit_wait: 10
+  explicit_wait: 20
+
+reporting:
+  screenshot_on_failure: true
+  screenshot_folder: Screenshots
+
+grid:
+  remote_url: null

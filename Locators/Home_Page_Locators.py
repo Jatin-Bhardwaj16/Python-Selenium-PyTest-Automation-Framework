@@ -12,6 +12,8 @@ class HomePageLocators:
 
     ADDRESS_LOCATOR = (By.XPATH, "//textarea[@id='textarea']")
 
+    MOBILE_LABELS_LOCATOR = (By.XPATH, "//div[@id='mobiles']//label")
+
     HEADER_LINKTEXT_LOCATOR = (By.XPATH, "//div[@class='widget PageList' and @id='PageList2']//ul//li//a")
 
     SEARCH_BAR_LOCATOR = (By.XPATH, "//input[@id='Wikipedia1_wikipedia-search-input']")
@@ -45,6 +47,10 @@ class HomePageLocators:
     COLORS_LOCATOR = (By.ID, "colors")
 
     SORTED_LIST_LOCATOR = (By.ID, "animals")
+
+    SCROLLING_DROPDOWN_LOCATOR = (By.XPATH, "//input[@id='comboBox']")
+
+    SCROLLING_DROPDOWN_OPTIONS = (By.XPATH, "//input[@id='comboBox']/following-sibling::div//div")
 
     POINT_ME_LOCATOR = (By.XPATH, "//button[text()='Point Me']")
 
@@ -110,10 +116,27 @@ class HomePageLocators:
 
     DISPLAY_VALUES_LOCATOR = (By.XPATH, "//div[@id='displayValues']//p")
 
+    PAGINATION_TABLE_LOCATOR = (By.XPATH, "//table[@id='productTable']")
+
+    PAGINATION_ROWS_LOCATOR = (By.XPATH, "//table[@id='productTable']//tbody/tr")
+
+    PAGINATION_COLUMNS_LOCATOR = (By.XPATH, "//table[@id='productTable']//th")
+
+    PAGINATION_ROW_VALUES_LOCATOR = (By.XPATH, "//table[@id='productTable']//tbody/tr/td")
+
+    PAGINATION_CHECKBOXES_LOCATOR = (By.XPATH, "//table[@id='productTable']//tbody/tr/td[4]//input")
+
+    PAGINATION_PAGES_LOCATOR = (By.XPATH, "//ul[@id='pagination']//li/a")
+
     SLIDER_RANGE_LOCATOR = (By.XPATH, "//div[@id='slider-range']")
 
     SLIDER_INITIAL_HANDLE_LOCATOR = (By.XPATH, "(//div[@id='slider-range']//span[contains(@class,'ui-slider-handle')])[1]")
 
     SLIDER_FINAL_HANDLE_LOCATOR = (By.XPATH, "(//div[@id='slider-range']//span[contains(@class,'ui-slider-handle')])[2]")
 
-    SLIDER_PRICE_TEXT = (By.XPATH, "//input[@id='amount']")
+    SLIDER_PRICE_TEXT_LOCATOR = (By.XPATH, "//input[@id='amount']")
+
+    LAPTOP_LINKS_LOCATOR = (By.XPATH, "//div[@id='laptops']//a")
+
+    BROKEN_LINKS_LOCATOR = (By.XPATH, "//div[@id='broken-links']//a")
+

@@ -43,6 +43,23 @@ def test_form_fields(home_page, enter_method, get_method, value):
     assert actual == value
 
 
+@pytest.mark.text_lables
+def test_mobile_labels(home_page):
+
+    home_page.logger.info("Test started: Mobile Labels validation")
+
+    labels = home_page.get_mobile_labels()
+    home_page.logger.info(f"Fetched labels: {labels}")
+
+    expected_labels = ["Samsung", "Real Me", "Moto"]
+    home_page.logger.info(f"Expected labels: {expected_labels}")
+
+    assert labels == expected_labels, \
+        home_page.logger.error(f"Mismatch found! Expected {expected_labels}, got {labels}")
+
+    home_page.logger.info("Mobile labels test passed successfully")
+
+
 # ===== Header Navigation Test =====
 @pytest.mark.navigation
 def test_header_links(home_page):
@@ -139,6 +156,22 @@ def test_pop_up_window(home_page):
     assert any("playwright" in t.lower() for t in titles)
 
 
+@pytest.mark.laptops
+def test_laptop_links_open_in_new_tabs(home_page):
+
+    titles = home_page.open_laptop_links_and_get_titles()
+
+    assert len(titles) == 3
+
+    assert len(set(titles)) == 3, "Duplicate tabs detected"
+
+    expected_keywords = ["Laptop", "Computer", "Notebook"]
+    assert any(
+        any(keyword.lower() in title.lower() for keyword in expected_keywords)
+        for title in titles
+    )
+
+
 # ===== Radio Buttons Test =====
 @pytest.mark.radio
 def test_radio_buttons_state(home_page):
@@ -227,6 +260,23 @@ def test_sorted_list_dropdown(home_page):
     assert after_deselect == [], "Dropdown not cleared after deselect"
     assert all(isinstance(animal, str) for animal in selected_options)
     logger.info("Sorted list dropdown test passed")
+
+
+# ===== Scrolling Dropdown Test =====
+@pytest.mark.scrolling_dropdown
+@pytest.mark.parametrize(
+    "item",
+    ["Item 1", "Item 3", "Item 5"]
+)
+def test_scrolling_dropdown(home_page, item):
+
+    logger.info(f"Running test_scrolling_dropdown for {item}")
+
+    selected_item = home_page.select_scrolling_dropdown(item)
+
+    logger.info(f"Selected item: {selected_item}")
+
+    assert selected_item == item
 
 
 # ===== Hover Test =====
@@ -529,5 +579,164 @@ def test_reset_price_slider(home_page):
     logger.info(f"Slider reset to: {min_price} - {max_price}")
     assert min_price == 75
     assert max_price == 300
+
+# ===== Pagination Web Table Tests =====
+@pytest.mark.pagination_table
+def test_pagination_table_headers(home_page):
+    logger.info("Running test_pagination_table_headers")
+
+    expected_headers = ["ID", "Name", "Price", "Select"]
+
+    headers = home_page.get_pagination_table_headers()
+
+    logger.info(f"Pagination headers: {headers}")
+
+    assert isinstance(headers, list)
+    assert headers == expected_headers
+    assert len(headers) == 4
+
+
+@pytest.mark.pagination_table
+def test_pagination_total_pages(home_page):
+    logger.info("Running test_pagination_total_pages")
+
+    total_pages = home_page.get_total_pages()
+
+    logger.info(f"Total pagination pages: {total_pages}")
+
+    assert isinstance(total_pages, int)
+    assert total_pages == 4
+
+
+@pytest.mark.pagination_table
+def test_pagination_table_data(home_page):
+    logger.info("Running test_pagination_table_data")
+
+    data = home_page.get_pagination_table_data()
+
+    logger.info(f"Pagination data: {data}")
+
+    assert isinstance(data, list)
+    assert len(data) > 0
+
+    for record in data:
+        assert "ID" in record
+        assert "Name" in record
+        assert "Price" in record
+        assert "Checkbox_Selected" in record
+
+
+@pytest.mark.pagination_table
+def test_select_product_from_pagination(home_page):
+    logger.info("Running test_select_product_from_pagination")
+
+    product_name = "Laptop"
+
+    result = home_page.select_product_by_name(product_name)
+
+    logger.info(f"Product selection result: {result}")
+
+    assert result is True
+
+
+@pytest.mark.pagination_table
+@pytest.mark.parametrize(
+    "product_name",
+    ["Smartphone", "Tablet", "Wireless Earbuds"]
+)
+def test_select_multiple_products(home_page, product_name):
+
+    logger.info(f"Running test_select_multiple_products for {product_name}")
+
+    result = home_page.select_product_by_name(product_name)
+
+    assert result is True
+
+
+@pytest.mark.pagination_table
+def test_pagination_table_summary(home_page):
+    logger.info("Running test_pagination_table_summary")
+
+    summary = home_page.get_pagination_table_summary()
+
+    logger.info(f"Pagination summary: {summary}")
+
+    assert isinstance(summary, dict)
+
+    assert "total_pages" in summary
+    assert "total_rows" in summary
+    assert "headers" in summary
+    assert "records" in summary
+
+    assert summary["total_pages"] == 4
+    assert summary["total_rows"] > 0
+    assert len(summary["headers"]) == 4
+    assert len(summary["records"]) == summary["total_rows"]
+
+
+@pytest.mark.pagination_table
+def test_pagination_table_data_consistency(home_page):
+
+    logger.info("Running test_pagination_table_data_consistency")
+
+    headers = home_page.get_pagination_table_headers()
+    data = home_page.get_pagination_table_data()
+    pages = home_page.get_total_pages()
+
+    logger.info(f"Headers: {headers}")
+    logger.info(f"Pages: {pages}")
+    logger.info(f"Records: {len(data)}")
+
+    assert len(headers) == 4
+    assert pages == 4
+    assert len(data) >= 20
+
+    for record in data:
+        assert isinstance(record["ID"], str)
+        assert isinstance(record["Name"], str)
+        assert "$" in record["Price"]
+
+
+@pytest.mark.broken_links
+def test_broken_links_ui_and_status_validation(home_page):
+
+    logger.info("Running test_broken_links_ui_and_status_validation")
+
+    results = home_page.click_broken_links_and_capture_titles()
+
+    # ===== Basic structure validation =====
+    assert isinstance(results, list)
+    assert len(results) > 0, "No broken links found on page"
+
+    for i, result in enumerate(results):
+
+        logger.info(f"Validating result {i}: {result['url']}")
+
+        # ===== URL must exist =====
+        assert result["url"] is not None
+        assert result["url"] != ""
+
+        # ===== Status code validation =====
+        assert "status_code" in result, "Status code missing in result"
+
+        status = result["status_code"]
+
+        assert status is not None, f"Status code not fetched for {result['url']}"
+
+        logger.info(f"Status code for {result['url']}: {status}")
+
+        # ===== Broken link rules =====
+        # (this page is for broken links, so expecting error codes)
+        assert status >= 400, f"Expected broken link, but got {status} for {result['url']}"
+
+        # ===== UI validation (optional safety checks) =====
+        if result.get("title"):
+            assert isinstance(result["title"], str)
+
+        if result.get("final_url"):
+            assert isinstance(result["final_url"], str)
+
+    logger.info("Broken links validation test completed successfully")
+
 
 

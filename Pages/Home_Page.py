@@ -1,6 +1,7 @@
 from Pages.Helpers_Page import HelpersPage
 from Locators.Home_Page_Locators import HomePageLocators
 from selenium.webdriver.support import expected_conditions as EC
+import requests
 
 
 class HomePage(HelpersPage):
@@ -56,6 +57,30 @@ class HomePage(HelpersPage):
     def get_address(self):
         self.logger.info("Getting address value")
         return self.get_field_value(HomePageLocators.ADDRESS_LOCATOR, "value")
+    
+    def get_mobile_labels(self):
+
+        self.logger.info("Getting mobile labels from Mobiles section")
+
+        labels_locator = HomePageLocators.MOBILE_LABELS_LOCATOR
+
+        element = self.find_visible_element(labels_locator)
+        self.actions.move_to_element(element).perform()
+        self.logger.info("Moved to Mobile Labels section")
+
+        elements = self.find_visible_elements(labels_locator)
+
+        labels = []
+
+        for element in elements:
+            text = element.text.strip()
+            if text:
+                self.logger.info(f"Found mobile label: {text}")
+                labels.append(text)
+
+        self.logger.info(f"All mobile labels: {labels}")
+
+        return labels
 
     # ===== Header Navigation =====
     def get_header_titles(self):
@@ -103,7 +128,7 @@ class HomePage(HelpersPage):
         self.logger.info("Getting more link title")
         parent = self.get_window_handle()
         more_link = HomePageLocators.MORE_LINKTEXT_LOCATOR
-        self.scroll_to_element(more_link)
+        self.scroll_to_web_element(more_link)
         self.click(more_link)
         self.switch_to_new_window_new()
         self.wait_for_url("wikipedia")
@@ -178,6 +203,26 @@ class HomePage(HelpersPage):
             self.close_current_window()
         self.switch_to_window(parent_window)
         self.logger.info(f"Collected popup titles: {titles}")
+        return titles
+    
+    def open_laptop_links_and_get_titles(self):
+        self.logger.info("Opening laptop links and getting titles")
+        titles = []
+
+        links_locator = HomePageLocators.LAPTOP_LINKS_LOCATOR
+
+        for i in range(len(self.find_visible_elements(links_locator))):
+
+            links = self.find_visible_elements(links_locator)
+            self.logger.info(f"Clicking laptop link index: {i}")
+
+            link = links[i]
+            self.scroll_to_element(link)
+            link.click()
+
+            titles.append(self.get_title())
+            self.go_back()
+
         return titles
 
     # ===== Radio Buttons =====
@@ -278,6 +323,32 @@ class HomePage(HelpersPage):
         after_deselect = self.get_all_selected_options(dropdown)
         self.logger.info(f"After deselect: {after_deselect}")
         return selected_options, after_deselect
+    
+    # ===== Scrolling Dropdown =====
+    def select_scrolling_dropdown(self, item):
+
+        self.logger.info(f"Selecting {item} from scrolling dropdown")
+
+        dropdown = self.find_visible_element(HomePageLocators.SCROLLING_DROPDOWN_LOCATOR)
+        dropdown.click()
+        dropdown.clear()
+        dropdown.send_keys("Item")
+
+        options = self.find_present_elements(HomePageLocators.SCROLLING_DROPDOWN_OPTIONS)
+
+        self.logger.info(f"Available options: {[opt.text for opt in options]}")
+
+        for opt in options:
+            if opt.text.strip() == item:
+                opt.click()
+                self.logger.info(f"{item} selected")
+                break
+
+        selected_value = self.find_visible_element(HomePageLocators.SCROLLING_DROPDOWN_LOCATOR).get_attribute("value")
+
+        self.logger.info(f"Final selected value: {selected_value}")
+
+        return selected_value
 
     # ===== Hover Mouse Actions =====
     def hover_point_me(self):
@@ -293,7 +364,7 @@ class HomePage(HelpersPage):
     # ===== Copy Paste Keyboard =====
     def copy_paste_text(self):
         self.logger.info("Running copy paste action")
-        self.scroll_to_element(HomePageLocators.FIELD1_LOCATOR)
+        self.scroll_to_web_element(HomePageLocators.FIELD1_LOCATOR)
         self.copy_paste(HomePageLocators.FIELD1_LOCATOR, HomePageLocators.FIELD2_LOCATOR)
         value = self.get_attribute(HomePageLocators.FIELD2_LOCATOR,"value")
         return value
@@ -301,7 +372,7 @@ class HomePage(HelpersPage):
     # ===== Double Click =====
     def double_click_field1(self):
         self.logger.info("Double clicking on 'COPY_TEXT' field")
-        self.scroll_to_element(HomePageLocators.COPY_TEXT_LOCATOR)
+        self.scroll_to_web_element(HomePageLocators.COPY_TEXT_LOCATOR)
         self.double_click(HomePageLocators.COPY_TEXT_LOCATOR)
         self.wait.until(EC.text_to_be_present_in_element_value(HomePageLocators.FIELD2_LOCATOR,"Hello World!"))
         value = self.get_attribute(HomePageLocators.FIELD2_LOCATOR,"value")
@@ -376,13 +447,9 @@ class HomePage(HelpersPage):
 
         while True:
 
-            displayed_year = self.get_selected_option(
-                HomePageLocators.DATE_PICKER_2_YEAR_LOCATOR
-            )
+            displayed_year = self.get_selected_option(HomePageLocators.DATE_PICKER_2_YEAR_LOCATOR)
 
-            displayed_month = self.get_selected_option(
-                HomePageLocators.DATE_PICKER_2_MONTH_LOCATOR
-            )
+            displayed_month = self.get_selected_option(HomePageLocators.DATE_PICKER_2_MONTH_LOCATOR)
 
             if displayed_month == normalized_month and displayed_year == target_year:
                 break
@@ -399,9 +466,7 @@ class HomePage(HelpersPage):
                 else:
                     self.click(HomePageLocators.DATE_PICKER_2_NEXT_LOCATOR)
 
-        all_dates = self.find_visible_elements(
-            HomePageLocators.DATE_PICKER_2_ALL_DATES_LOCATOR
-        )
+        all_dates = self.find_visible_elements(HomePageLocators.DATE_PICKER_2_ALL_DATES_LOCATOR)
 
         day_found = False
 
@@ -421,18 +486,11 @@ class HomePage(HelpersPage):
                 break
 
         if not day_found:
-            raise ValueError(
-                f"Day '{target_day}' not found in displayed calendar"
-            )
+            raise ValueError(f"Day '{target_day}' not found in displayed calendar")
 
-        selected_value = self.get_attribute(
-            HomePageLocators.DATE_PICKER_2_LOCATOR,
-            "value"
-        )
+        selected_value = self.get_attribute(HomePageLocators.DATE_PICKER_2_LOCATOR,"value")
 
-        self.logger.info(
-            f"Date selected successfully: {selected_value}"
-        )
+        self.logger.info(f"Date selected successfully: {selected_value}")
 
         return selected_value
 
@@ -469,14 +527,14 @@ class HomePage(HelpersPage):
     # ===== Static Web Table =====
     def get_book_table_headers(self):
         self.logger.info("Getting book table headers")
-        self.scroll_to_element(HomePageLocators.STATIC_WEB_TABLE_LOCATOR)
+        self.scroll_to_web_element(HomePageLocators.STATIC_WEB_TABLE_LOCATOR)
         headers = self.get_static_table_headers(HomePageLocators.STATIC_WEB_TABLE_COLOUMNS_LOCATOR)
         self.logger.info(f"Book table headers: {headers}")
         return headers
 
     def get_book_table_records(self):
         self.logger.info("Getting book table records")
-        self.scroll_to_element(HomePageLocators.STATIC_WEB_TABLE_LOCATOR)
+        self.scroll_to_web_element(HomePageLocators.STATIC_WEB_TABLE_LOCATOR)
         table_data = self.get_static_table_data(HomePageLocators.STATIC_WEB_TABLE_LOCATOR)
         records = []
         for values in table_data:
@@ -493,7 +551,7 @@ class HomePage(HelpersPage):
 
     def get_book_table_rows_text(self):
         self.logger.info("Getting book table rows text")
-        self.scroll_to_element(HomePageLocators.STATIC_WEB_TABLE_LOCATOR)
+        self.scroll_to_web_element(HomePageLocators.STATIC_WEB_TABLE_LOCATOR)
         table_data = self.get_static_table_data(HomePageLocators.STATIC_WEB_TABLE_LOCATOR)
         row_texts = []
         for row in table_data:
@@ -506,7 +564,7 @@ class HomePage(HelpersPage):
 
     def get_book_table_summary(self):
         self.logger.info("Getting book table summary")
-        self.scroll_to_element(HomePageLocators.STATIC_WEB_TABLE_LOCATOR)
+        self.scroll_to_web_element(HomePageLocators.STATIC_WEB_TABLE_LOCATOR)
         table_data = self.get_static_table_data(HomePageLocators.STATIC_WEB_TABLE_LOCATOR)
         headers = self.get_book_table_headers()
         records = self.get_book_table_records()
@@ -520,91 +578,58 @@ class HomePage(HelpersPage):
     
     # ===== Dynamic Web Table =====
     def get_dynamic_table_headers_home(self):
-
         self.logger.info("Fetching dynamic table headers from homepage")
-
-        self.scroll_to_element(HomePageLocators.DYNAMIC_WEB_TABLE_LOCATOR)
-
+        self.scroll_to_web_element(HomePageLocators.DYNAMIC_WEB_TABLE_LOCATOR)
         headers = self.get_dynamic_table_headers(HomePageLocators.DYNAMIC_WEB_TABLE_COLOUMNS_LOCATOR)
-
         self.logger.info(f"Dynamic table headers: {headers}")
-
         return headers
 
 
     def get_dynamic_table_data_home(self):
-
         self.logger.info("Fetching dynamic table data from homepage")
-
-        self.scroll_to_element(HomePageLocators.DYNAMIC_WEB_TABLE_LOCATOR)
-
+        self.scroll_to_web_element(HomePageLocators.DYNAMIC_WEB_TABLE_LOCATOR)
         data = self.get_dynamic_table_data(HomePageLocators.DYNAMIC_WEB_TABLE_LOCATOR)
-
         self.logger.info(f"Fetched {len(data)} rows from dynamic table")
-
         return data
 
 
     def get_dynamic_table_row_count_home(self):
-
         self.logger.info("Getting dynamic table row count from homepage")
-
-        self.scroll_to_element(HomePageLocators.DYNAMIC_WEB_TABLE_LOCATOR)
-
+        self.scroll_to_web_element(HomePageLocators.DYNAMIC_WEB_TABLE_LOCATOR)
         row_count = self.get_dynamic_table_row_count(HomePageLocators.DYNAMIC_WEB_TABLE_LOCATOR)
-
         self.logger.info(f"Dynamic table row count: {row_count}")
-
         return row_count
 
 
     def get_dynamic_table_column_count_home(self):
-
         self.logger.info("Getting dynamic table column count from homepage")
-
-        self.scroll_to_element(HomePageLocators.DYNAMIC_WEB_TABLE_LOCATOR)
-
+        self.scroll_to_web_element(HomePageLocators.DYNAMIC_WEB_TABLE_LOCATOR)
         column_count = self.get_dynamic_table_column_count(HomePageLocators.DYNAMIC_WEB_TABLE_LOCATOR)
-
         self.logger.info(f"Dynamic table column count: {column_count}")
-
         return column_count
 
 
     def get_dynamic_cell_value_home(self, row_index, column_index):
-
         self.logger.info(f"Getting cell value at row {row_index}, column {column_index}")
-
-        self.scroll_to_element(HomePageLocators.DYNAMIC_WEB_TABLE_LOCATOR)
-
+        self.scroll_to_web_element(HomePageLocators.DYNAMIC_WEB_TABLE_LOCATOR)
         value = self.get_dynamic_cell_value(HomePageLocators.DYNAMIC_WEB_TABLE_LOCATOR, row_index, column_index)
-
         self.logger.info(f"Cell value: {value}")
-
         return value
 
 
     def get_dynamic_column_values_home(self, column_index):
-
         self.logger.info(f"Getting all values from column {column_index} of dynamic table")
-
-        self.scroll_to_element(HomePageLocators.DYNAMIC_WEB_TABLE_LOCATOR)
-
+        self.scroll_to_web_element(HomePageLocators.DYNAMIC_WEB_TABLE_LOCATOR)
         values = self.get_dynamic_column_values(HomePageLocators.DYNAMIC_WEB_TABLE_LOCATOR, column_index)
-
         self.logger.info(f"Fetched {len(values)} values from column {column_index}")
-
         return values
 
 
     def get_dynamic_table_summary_home(self):
-
         self.logger.info("Fetching dynamic table summary from homepage")
-
-        self.scroll_to_element(HomePageLocators.DYNAMIC_WEB_TABLE_LOCATOR)
+        self.scroll_to_web_element(HomePageLocators.DYNAMIC_WEB_TABLE_LOCATOR)
 
         try:
-
             headers = self.get_dynamic_table_headers(HomePageLocators.DYNAMIC_WEB_TABLE_COLOUMNS_LOCATOR)
             if not headers:
                 self.logger.warning("No headers found in dynamic table")
@@ -647,12 +672,9 @@ class HomePage(HelpersPage):
             self.logger.error(f"Error while fetching dynamic table summary: {e}")
             raise
 
-
     # ===== Display Section =====
     def get_display_values_text(self):
-
         self.logger.info("Getting displayed values from the display section")
-
         elements = self.find_present_elements(HomePageLocators.DISPLAY_VALUES_LOCATOR)
 
         texts = []
@@ -665,14 +687,125 @@ class HomePage(HelpersPage):
         self.logger.info(f"Fetched display values: {texts}")
 
         return texts
+    
+   # ===== Pagination Web Table =====
+    def get_pagination_table_headers(self):
+        self.logger.info("Getting pagination table headers")
+        self.scroll_to_web_element(HomePageLocators.PAGINATION_TABLE_LOCATOR)
+        headers = self.get_dynamic_table_headers(HomePageLocators.PAGINATION_COLUMNS_LOCATOR)
+        self.logger.info(f"Pagination headers: {headers}")
+        return headers
 
+    def get_total_pages(self):
+        self.logger.info("Getting total pagination pages")
+        pages = self.find_visible_elements(HomePageLocators.PAGINATION_PAGES_LOCATOR)
+        total_pages = len(pages)
+        self.logger.info(f"Total pages: {total_pages}")
+        return total_pages
+
+    def click_page(self, page_number):
+        self.logger.info(f"Clicking pagination page: {page_number}")
+        pages = self.find_visible_elements(HomePageLocators.PAGINATION_PAGES_LOCATOR)
+        pages[page_number - 1].click()
+        self.sleep(1)
+
+    def get_pagination_table_data(self):
+        self.logger.info("Getting all pagination table data")
+        self.scroll_to_web_element(HomePageLocators.PAGINATION_TABLE_LOCATOR)
+        total_pages = self.get_total_pages()
+
+        all_records = []
+
+        headers = self.get_pagination_table_headers()
+
+        for page in range(1, total_pages + 1):
+
+            self.logger.info(f"Reading page {page}")
+
+            self.click_page(page)
+
+            rows = self.find_visible_elements(HomePageLocators.PAGINATION_ROWS_LOCATOR)
+
+            for row in rows:
+
+                columns = row.find_elements("tag name", "td")
+
+                if len(columns) < 4:
+                    continue
+
+                record = {}
+
+                record["ID"] = columns[0].text
+                record["Name"] = columns[1].text
+                record["Price"] = columns[2].text
+
+                checkbox = columns[3].find_element("tag name", "input")
+                record["Checkbox_Selected"] = checkbox.is_selected()
+
+                all_records.append(record)
+
+        self.logger.info(f"Collected {len(all_records)} pagination records")
+
+        return all_records
+
+    def select_product_by_name(self, product_name):
+        self.logger.info(f"Selecting product: {product_name}")
+        self.scroll_to_web_element(HomePageLocators.PAGINATION_TABLE_LOCATOR)
+
+        total_pages = self.get_total_pages()
+
+        for page in range(1, total_pages + 1):
+
+            self.click_page(page)
+
+            rows = self.find_visible_elements(HomePageLocators.PAGINATION_ROWS_LOCATOR)
+
+            for row in rows:
+
+                columns = row.find_elements("tag name", "td")
+
+                name = columns[1].text.strip()
+
+                if name.lower() == product_name.lower():
+
+                    checkbox = columns[3].find_element("tag name", "input")
+
+                    if not checkbox.is_selected():
+                        checkbox.click()
+
+                    self.logger.info(f"{product_name} selected on page {page}")
+
+                    return True
+
+        self.logger.warning(f"{product_name} not found")
+
+        return False
+
+    def get_pagination_table_summary(self):
+
+        self.logger.info("Getting pagination table summary")
+
+        headers = self.get_pagination_table_headers()
+
+        data = self.get_pagination_table_data()
+
+        summary = {}
+
+        summary["total_pages"] = self.get_total_pages()
+        summary["total_rows"] = len(data)
+        summary["headers"] = headers
+        summary["records"] = data
+
+        self.logger.info(f"Pagination summary: pages={summary['total_pages']}, rows={summary['total_rows']}")
+
+        return summary
 
     # ===== Sliders =====
     def set_price_slider(self, target_min_price, target_max_price):
 
         self.logger.info(f"Setting slider price range: ${target_min_price} - ${target_max_price}")
 
-        self.scroll_to_element(HomePageLocators.SLIDER_RANGE_LOCATOR)
+        self.scroll_to_web_element(HomePageLocators.SLIDER_RANGE_LOCATOR)
 
         self.sleep(1)
 
@@ -685,7 +818,7 @@ class HomePage(HelpersPage):
         # Move Min Handle
         for _ in range(100):
 
-            price_text = self.find_present_element(HomePageLocators.SLIDER_PRICE_TEXT).get_attribute("value")
+            price_text = self.find_present_element(HomePageLocators.SLIDER_PRICE_TEXT_LOCATOR).get_attribute("value")
 
             prices = price_text.replace("$", "").strip()
             current_min, current_max = prices.split("-")
@@ -705,7 +838,7 @@ class HomePage(HelpersPage):
         # Move Max Handle
         for _ in range(100):
 
-            price_text = self.find_present_element(HomePageLocators.SLIDER_PRICE_TEXT).get_attribute("value")
+            price_text = self.find_present_element(HomePageLocators.SLIDER_PRICE_TEXT_LOCATOR).get_attribute("value")
 
             prices = price_text.replace("$", "").strip()
             current_min, current_max = prices.split("-")
@@ -722,7 +855,7 @@ class HomePage(HelpersPage):
 
         self.sleep(1)
 
-        price_text = self.find_present_element(HomePageLocators.SLIDER_PRICE_TEXT).get_attribute("value")
+        price_text = self.find_present_element(HomePageLocators.SLIDER_PRICE_TEXT_LOCATOR).get_attribute("value")
 
         prices = price_text.replace("$", "").strip()
         min_price, max_price = prices.split("-")
@@ -740,6 +873,74 @@ class HomePage(HelpersPage):
         self.logger.info("Resetting slider to default range: $75 - $300")
 
         return self.set_price_slider(75, 300)
+    
+
+    def click_broken_links_and_capture_titles(self):
+
+        self.logger.info("Started broken links validation (UI + status code check)")
+
+        results = []
+
+        links = self.find_visible_elements(HomePageLocators.BROKEN_LINKS_LOCATOR)
+        self.logger.info(f"Total broken links found: {len(links)}")
+
+        for i in range(len(links)):
+
+            links = self.find_visible_elements(HomePageLocators.BROKEN_LINKS_LOCATOR)
+            link = links[i]
+
+            url = link.get_attribute("href")
+            self.logger.info(f"[{i}] Processing URL: {url}")
+
+            status_code = None
+
+            # STATUS CODE CHECK 
+            try:
+                response = requests.get(url, allow_redirects=True, timeout=10)
+                status_code = response.status_code
+                self.logger.info(f"[{i}] Status Code: {status_code}")
+
+            except Exception as e:
+                self.logger.error(f"[{i}] Status code check failed: {e}")
+
+            # UI CLICK CHECK 
+            try:
+                link.click()
+
+                title = self.get_title()
+                current_url = self.get_current_url()
+
+                self.logger.info(f"[{i}] Opened page title: {title}")
+
+                results.append({
+                    "url": url,
+                    "status_code": status_code,
+                    "title": title,
+                    "final_url": current_url
+                })
+
+            except Exception as e:
+                self.logger.error(f"[{i}] UI navigation failed: {url} | Error: {e}")
+
+                results.append({
+                    "url": url,
+                    "status_code": status_code,
+                    "title": None,
+                    "final_url": None,
+                    "error": str(e)
+                })
+
+            finally:
+                self.go_back()
+                self.logger.info("Returned to main page")
+
+        self.logger.info(f"Completed broken link validation. Total: {len(results)}")
+
+        return results
+
+ 
+    
+
         
 
 

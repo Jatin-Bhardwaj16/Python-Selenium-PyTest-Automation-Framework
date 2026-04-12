@@ -211,9 +211,17 @@ class HelpersPage(BasePage):
     # ===== Scroll =====
     def scroll_to_element(self, locator):
         self.logger.info(f"Scrolling to element: {locator}")
-        element = self.find_visible_element(locator)
-        self.driver.execute_script("arguments[0].scrollIntoView(true);", element)
-        return element
+        self.driver.execute_script("arguments[0].scrollIntoView(true);", locator)
+
+    def scroll_to_web_element(self, locator):
+        self.logger.info(f"Scrolling to element: {locator}")
+
+        element = self.driver.find_element(*locator) 
+
+        self.driver.execute_script(
+            "arguments[0].scrollIntoView(true);",
+            element
+        )
 
     def scroll_down(self, pixels=500):
         self.logger.info(f"Scrolling down {pixels} pixels")
@@ -441,36 +449,203 @@ class HelpersPage(BasePage):
         return values
 
     # ===== Pagination =====
+    def click_next_page(self, next_button_locator):
+        self.logger.info(f"Clicking next page: {next_button_locator}")
+
+        try:
+            next_button = self.find_clickable_element(next_button_locator)
+
+            if not next_button.is_enabled():
+                self.logger.info("Next button disabled. Last page reached.")
+                return False
+
+            next_button.click()
+            self.sleep(1)
+
+            return True
+
+        except TimeoutException:
+            self.logger.warning("Next button not found")
+            return False
+
+    def click_previous_page(self, prev_button_locator):
+        self.logger.info(f"Clicking previous page: {prev_button_locator}")
+
+        try:
+            prev_button = self.find_clickable_element(prev_button_locator)
+
+            if not prev_button.is_enabled():
+                self.logger.info("Previous button disabled.")
+                return False
+
+            prev_button.click()
+            self.sleep(1)
+
+            return True
+
+        except TimeoutException:
+            self.logger.warning("Previous button not found")
+            return False
+
+    def go_to_page(self, page_locator, page_number):
+        self.logger.info(f"Navigating to page: {page_number}")
+
+        pages = self.find_present_elements(page_locator)
+
+        if page_number > len(pages):
+            raise ValueError("Page number out of range")
+
+        pages[page_number - 1].click()
+        self.sleep(1)
+
+        self.logger.info(f"Moved to page {page_number}")
+
+    def get_total_pages(self, pages_locator):
+        self.logger.info(f"Getting total pages from: {pages_locator}")
+
+        pages = self.find_present_elements(pages_locator)
+
+        total_pages = len(pages)
+
+        self.logger.info(f"Total pages: {total_pages}")
+
+        return total_pages
+
+    def get_current_page(self, active_page_locator):
+        self.logger.info("Getting current page")
+
+        active_page = self.find_present_element(active_page_locator)
+
+        current_page = active_page.text.strip()
+
+        self.logger.info(f"Current page: {current_page}")
+
+        return current_page
+
+    def is_last_page(self, next_button_locator):
+        self.logger.info("Checking if last page")
+
+        next_button = self.find_present_element(next_button_locator)
+
+        return not next_button.is_enabled()
+
     def get_all_rows_paginated(self, table_locator, next_button_locator):
+        self.logger.info("Fetching all rows from paginated table")
+
         all_rows = []
+
         while True:
             rows = self.get_all_rows_dynamic(table_locator)
             all_rows.extend(rows)
-            try:
-                next_button = self.find_clickable_element(next_button_locator)
-                if "disabled" in next_button.get_attribute("class"):
-                    break
-                next_button.click()
-                self.sleep(1)
-            except TimeoutException:
+
+            if not self.click_next_page(next_button_locator):
                 break
+
+        self.logger.info(f"Total rows collected: {len(all_rows)}")
+
         return all_rows
 
+    def get_all_data_paginated(self, table_locator, next_button_locator):
+        self.logger.info("Fetching all table data from paginated table")
+
+        all_data = []
+
+        while True:
+            page_data = self.get_dynamic_table_data(table_locator)
+            all_data.extend(page_data)
+
+            if not self.click_next_page(next_button_locator):
+                break
+
+        self.logger.info(f"Total rows fetched: {len(all_data)}")
+
+        return all_data
+
     def find_row_paginated(self, table_locator, next_button_locator, condition_func):
+        self.logger.info("Searching row in paginated table")
+
         while True:
             rows = self.get_all_rows_dynamic(table_locator)
+
             for row in rows:
                 if condition_func(row):
+                    self.logger.info("Row found")
                     return row
-            try:
-                next_button = self.find_clickable_element(next_button_locator)
-                if "disabled" in next_button.get_attribute("class"):
-                    break
-                next_button.click()
-                self.sleep(1)
-            except TimeoutException:
+
+            if not self.click_next_page(next_button_locator):
                 break
+
+        self.logger.info("Row not found")
+
         return None
+
+    def find_cell_value_paginated(
+        self,
+        table_locator,
+        next_button_locator,
+        column_index,
+        value
+    ):
+        self.logger.info(
+            f"Searching value '{value}' in column {column_index}"
+        )
+
+        while True:
+            data = self.get_dynamic_table_data(table_locator)
+
+            for row in data:
+                if column_index < len(row) and row[column_index] == value:
+                    self.logger.info("Value found")
+                    return row
+
+            if not self.click_next_page(next_button_locator):
+                break
+
+        self.logger.info("Value not found")
+
+        return None
+
+    def get_column_values_paginated(
+        self,
+        table_locator,
+        next_button_locator,
+        column_index
+    ):
+        self.logger.info(
+            f"Fetching column {column_index} values from paginated table"
+        )
+
+        all_values = []
+
+        while True:
+            data = self.get_dynamic_table_data(table_locator)
+
+            for row in data:
+                if column_index < len(row):
+                    all_values.append(row[column_index])
+
+            if not self.click_next_page(next_button_locator):
+                break
+
+        self.logger.info(f"Total values fetched: {len(all_values)}")
+
+        return all_values
+
+    def get_row_count_paginated(self, table_locator, next_button_locator):
+        self.logger.info("Counting rows in paginated table")
+
+        total_rows = 0
+
+        while True:
+            page_rows = self.get_dynamic_table_row_count(table_locator)
+            total_rows += page_rows
+
+            if not self.click_next_page(next_button_locator):
+                break
+
+        self.logger.info(f"Total rows: {total_rows}")
+
+        return total_rows
 
     # ===== Clipboard Actions =====
     def copy_paste(self, source_locator, target_locator):

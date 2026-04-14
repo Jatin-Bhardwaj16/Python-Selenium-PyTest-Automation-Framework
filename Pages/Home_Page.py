@@ -937,12 +937,104 @@ class HomePage(HelpersPage):
         self.logger.info(f"Completed broken link validation. Total: {len(results)}")
 
         return results
-
- 
     
+    # ===== SVG Handling =====
+    def handle_svg_icons(self):
+        self.logger.info("Handling SVG icons")
 
-        
+        svg_map = {
+            "red": HomePageLocators.RED_SVG_LOCATOR,
+            "green": HomePageLocators.GREEN_SVG_LOCATOR,
+            "blue": HomePageLocators.BLUE_SVG_LOCATOR
+        }
 
+        results = {}
 
+        for color, locator in svg_map.items():
+            if self.is_visible(locator):
+                self.logger.info(f"Clicking {color.upper()} SVG icon")
+                self.click_svg_icon(locator)
+                results[color] = self.get_svg_value(locator)
+            else:
+                results[color] = None
 
+        return results["red"], results["green"], results["blue"]
+    
+    # ===== Shadow Dom Handling =====
+    def get_shadow_info_text(self):
+        self.logger.info("Getting text from shadow info")
 
+        element = self.find_shadow_element(HomePageLocators.SHADOW_INFO)
+
+        text = element.text.strip()
+
+        self.logger.info(f"Shadow info text: {text}")
+
+        return text
+    
+    def get_nested_shadow_text(self):
+        self.logger.info("Getting text from nested shadow DOM")
+
+        element = self.find_shadow_element(HomePageLocators.SHADOW_NESTED_TEXT)
+
+        text = element.text.strip()
+
+        self.logger.info(f"Nested shadow text: {text}")
+
+        return text
+    
+    def click_shadow_link(self):
+        self.logger.info("Clicking shadow link")
+
+        element = self.find_shadow_element(HomePageLocators.SHADOW_LINK)
+        self.click_with_fallback(element)
+
+        self.sleep(1)
+
+        title = self.get_title()
+
+        self.sleep(1)
+        self.go_back()
+
+        self.logger.info(f"Shadow link opened title: {title}")
+
+        return title
+    
+    def enter_shadow_text(self, text):
+        self.logger.info(f"Entering text into shadow textbox: {text}")
+
+        element = self.find_shadow_element(HomePageLocators.SHADOW_TEXTBOX)
+
+        element.clear()
+        element.send_keys(text)
+
+        value = element.get_attribute("value")
+
+        self.logger.info(f"Entered value: {value}")
+
+        return value
+
+    def click_shadow_checkbox(self):
+        self.logger.info("Clicking shadow checkbox")
+
+        element = self.find_shadow_element(HomePageLocators.SHADOW_CHECKBOX)
+
+        if not element.is_selected():
+            element.click()
+
+        state = element.is_selected()
+
+        self.logger.info(f"Checkbox selected: {state}")
+
+        return state
+    
+    def upload_shadow_file(self, file_path):
+        self.logger.info(f"Uploading file in shadow DOM: {file_path}")
+
+        element = self.find_shadow_element(HomePageLocators.SHADOW_FILE_UPLOAD)
+
+        element.send_keys(file_path)
+
+        self.logger.info("File uploaded successfully in shadow DOM")
+
+        return True

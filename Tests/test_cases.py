@@ -726,10 +726,9 @@ def test_broken_links_ui_and_status_validation(home_page):
         logger.info(f"Status code for {result['url']}: {status}")
 
         # ===== Broken link rules =====
-        # (this page is for broken links, so expecting error codes)
         assert status >= 400, f"Expected broken link, but got {status} for {result['url']}"
 
-        # ===== UI validation (optional safety checks) =====
+        # ===== UI validation =====
         if result.get("title"):
             assert isinstance(result["title"], str)
 
@@ -739,4 +738,103 @@ def test_broken_links_ui_and_status_validation(home_page):
     logger.info("Broken links validation test completed successfully")
 
 
+# ===== SVG Icons Test =====
+@pytest.mark.svg
+def test_handle_svg_icons(home_page):
+    logger.info("Running test_handle_svg_icons")
+
+    red, green, blue = home_page.handle_svg_icons()
+
+    logger.info(f"SVG Values -> Red: {red}, Green: {green}, Blue: {blue}")
+
+    assert red is not None or green is not None or blue is not None, \
+        "No SVG icons were interacted with"
+
+    for color, value in [("Red", red), ("Green", green), ("Blue", blue)]:
+        if value is not None:
+            logger.info(f"{color} SVG fill value: {value}")
+            assert isinstance(value, str), f"{color} SVG value should be string"
+            assert value != "", f"{color} SVG value should not be empty"
+
+    logger.info("SVG icons test passed successfully")
+
+
+# ===== Shadow DOM Tests =====
+@pytest.mark.shadow_dom
+def test_shadow_info_text(home_page):
+    logger.info("Running test_shadow_info_text")
+
+    text = home_page.get_shadow_info_text()
+
+    logger.info(f"Shadow info text: {text}")
+
+    assert text is not None
+    assert text != ""
+    assert isinstance(text, str)
+
+
+@pytest.mark.shadow_dom
+def test_nested_shadow_text(home_page):
+    logger.info("Running test_nested_shadow_text")
+
+    text = home_page.get_nested_shadow_text()
+
+    logger.info(f"Nested shadow text: {text}")
+
+    assert text is not None
+    assert text != ""
+    assert isinstance(text, str)
+
+
+@pytest.mark.shadow_dom
+def test_shadow_link_navigation(home_page):
+    logger.info("Running test_shadow_link_navigation")
+
+    title = home_page.click_shadow_link()
+
+    logger.info(f"Shadow link opened title: {title}")
+
+    assert title is not None
+    assert isinstance(title, str)
+    assert title.strip() != ""
+
+
+@pytest.mark.shadow_dom
+@pytest.mark.parametrize("input_text", [
+    "Hello Shadow",
+    "Test123",
+    "Automation Rocks"
+])
+def test_shadow_textbox_input(home_page, input_text):
+    logger.info(f"Running test_shadow_textbox_input with: {input_text}")
+
+    value = home_page.enter_shadow_text(input_text)
+
+    logger.info(f"Entered value: {value}")
+
+    assert value == input_text
+
+
+@pytest.mark.shadow_dom
+def test_shadow_checkbox(home_page):
+    logger.info("Running test_shadow_checkbox")
+
+    state = home_page.click_shadow_checkbox()
+
+    logger.info(f"Checkbox state after click: {state}")
+
+    assert state is True
+
+
+@pytest.mark.shadow_dom
+def test_shadow_file_upload(home_page):
+    logger.info("Running test_shadow_file_upload")
+
+    file_path = "/Users/jatin.bhardwaj/Documents/New/Automation-Testing-Practice-Framework/File 1 .pdf"
+
+    result = home_page.upload_shadow_file(file_path)
+
+    logger.info(f"Shadow file upload result: {result}")
+
+    assert result is True
 

@@ -140,3 +140,23 @@ class HomePageLocators:
 
     BROKEN_LINKS_LOCATOR = (By.XPATH, "//div[@id='broken-links']//a")
 
+    RED_SVG_LOCATOR = (By.XPATH, "//*[name()='circle' and contains(@cx,'15')]")
+
+    GREEN_SVG_LOCATOR = (By.XPATH, "//*[name()='rect' and contains(@x,'3')]")
+
+    BLUE_SVG_LOCATOR = (By.XPATH, "//*[name()='polygon' and contains(@points,'15,3 3,27 ')]")
+
+    SHADOW_INFO = [(By.CSS_SELECTOR, "#shadow_host"), (By.CSS_SELECTOR, ".info")]
+
+    SHADOW_NESTED_TEXT = [(By.CSS_SELECTOR, "#shadow_host"), (By.CSS_SELECTOR, "#nested_shadow_host"),
+    (By.CSS_SELECTOR, "div:nth-child(1) > div:nth-child(1)")]
+    
+    SHADOW_LINK = [(By.CSS_SELECTOR, "#shadow_host"), (By.CSS_SELECTOR, "a[href='https://www.pavantestingtools.com/']")]
+
+    SHADOW_TEXTBOX = [(By.CSS_SELECTOR, "#shadow_host"), (By.CSS_SELECTOR, "input[type='text']")]
+
+    SHADOW_CHECKBOX = [(By.CSS_SELECTOR, "#shadow_host"), (By.CSS_SELECTOR, "input[type='checkbox']")]
+
+    SHADOW_FILE_UPLOAD = [(By.CSS_SELECTOR, "#shadow_host"), (By.CSS_SELECTOR, "input[type='file']")]
+
+   
